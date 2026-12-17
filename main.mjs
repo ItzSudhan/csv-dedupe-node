@@ -1,16 +1,14 @@
-// main.mjs: drop exact duplicate CSV rows, keeping each first occurrence in order.
+// main.mjs: drop exact duplicate CSV rows, keeping the first of each in order.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 for (const name of readdirSync('/input')) {
   if (!name.endsWith('.in')) continue;
-  // latin1 is one char per byte both ways: a plain copy with no UTF-8 checks,
-  // and any bytes (UTF-8 included) come back out exactly as they went in.
+  // latin1 maps byte to char both ways, so every byte round-trips unchanged.
   const lines = readFileSync(`/input/${name}`, 'latin1').split('\n');
-  if (lines.at(-1) === '') lines.pop(); // ignore the single trailing empty line
-  // A Set keeps insertion order, so building it is the whole dedupe: one pass.
-  // The header is line 0: it stays first and unchanged, and a repeat of it
-  // later (say, from concatenated exports) is dropped, so it prints once.
-  const unique = [...new Set(lines)];
-  const out = unique.length ? unique.join('\n') + '\n' : '';
+  if (lines.at(-1) === '') lines.pop(); // ignore the one trailing empty line
+  // A Set keeps insertion order, so building it is the whole dedupe: one pass,
+  // one lookup a row, header first and unchanged, any later repeat of it gone.
+  const rows = [...new Set(lines)];
+  const out = rows.length ? rows.join('\n') + '\n' : '';
   writeFileSync(`/output/${name.slice(0, -3)}.out`, out, 'latin1');
 }
